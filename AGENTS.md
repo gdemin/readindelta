@@ -3,8 +3,8 @@
 ReadInDelta is a Chromium MV3 extension plus a local Python helper. The extension
 extracts a page title, snippet and image, then hands them to the helper. The
 helper delivers a plain-text email with a JPEG attachment through **IMAP APPEND**
-(default) or SMTP. Delta Chat shows the message in a chat named by the fixed
-subject `ReadInDelta`.
+(recommended for self-send) or SMTP. Delta Chat shows the message in a chat named
+by the fixed subject `ReadInDelta`.
 
 User-facing setup, configuration, and troubleshooting live in
 [README.md](README.md). This file is the maintenance guide.
