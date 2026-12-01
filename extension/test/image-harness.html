@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ReadInDelta image harness</title>
+  </head>
+  <body>
+    <script type="module">
+      const page =
+        new URLSearchParams(location.search).get("page") ||
+        "fixtures/article-og.html";
+      const response = await fetch(page);
+      const html = await response.text();
+      const parsed = new DOMParser().parseFromString(html, "text/html");
+      document.head.innerHTML =
+        '<base href="fixtures/" />' + parsed.head.innerHTML;
+      document.body.innerHTML = parsed.body.innerHTML;
+
+      const pre = document.createElement("pre");
+      pre.id = "out";
+      document.body.appendChild(pre);
+
+      const { extractPage } = await import("../../src/extractor.js");
+      const { pickAndPrepareImage } = await import("../../src/image.js");
+
+      try {
+        const extraction = extractPage(220, true);
+        const result = await pickAndPrepareImage(
+          extraction.candidates,
+          location.href,
+          { minImageWidth: 400, minImageHeight: 200 },
+        );
+
+        pre.textContent = JSON.stringify(
+          {
+            title: extraction.title,
+            candidates: extraction.candidates.length,
+            image: result.image
+              ? {
+                  width: result.image.width,
+                  height: result.image.height,
+                  bytes: result.image.bytes,
+                  base64Length: result.image.base64.length,
+                }
+              : null,
+            thumb: Boolean(result.thumb),
+            error: result.error || null,
+          },
+          null,
+          2,
+        );
+      } catch (error) {
+        pre.textContent = JSON.stringify(
+          { error: String(error), stack: error?.stack || null },
+          null,
+          2,
+        );
+      }
+      document.title = "DONE";
+    </script>
+  </body>
+</html>

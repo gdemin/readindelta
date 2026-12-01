@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+*.log
+config.json
+.env
+.DS_Store
+*.pem
+*.key
+*.crx

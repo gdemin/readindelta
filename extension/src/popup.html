@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ReadInDelta</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="../icons/icon32.png" alt="" width="22" height="22" />
+        <span>ReadInDelta</span>
+      </div>
+      <button id="settings" class="icon-button" type="button" title="Настройки">
+        ⚙
+      </button>
+    </header>
+
+    <main>
+      <section id="state-loading" class="state">
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="loading-text">Собираю превью…</p>
+      </section>
+
+      <section id="state-result" class="state" hidden>
+        <img id="thumb" class="thumb" alt="" hidden />
+        <h1 id="title" class="title"></h1>
+        <p id="snippet" class="snippet"></p>
+        <a id="url" class="url" target="_blank" rel="noreferrer"></a>
+        <div id="status" class="status"></div>
+        <div id="image-note" class="image-note" hidden></div>
+        <div class="actions">
+          <button id="retry" class="primary" type="button" hidden>Повторить</button>
+          <button id="again" class="primary" type="button" hidden>Отправить снова</button>
+          <button id="open-settings" class="secondary" type="button">Настройки</button>
+        </div>
+      </section>
+
+      <section id="state-error" class="state" hidden>
+        <div class="error-icon" aria-hidden="true">!</div>
+        <h2 id="error-title" class="error-title">Не получилось отправить</h2>
+        <p id="error-text" class="error-text"></p>
+        <p id="error-hint" class="error-hint"></p>
+        <div class="actions">
+          <button id="error-retry" class="primary" type="button">Повторить</button>
+          <button id="error-settings" class="secondary" type="button">Настройки</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      Delta Chat → ReadInDelta
+    </footer>
+
+    <script src="popup.js" type="module"></script>
+  </body>
+</html>

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ReadInDelta — настройки</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-header">
+        <img src="../icons/icon128.png" alt="" width="52" height="52" />
+        <div>
+          <h1>ReadInDelta</h1>
+          <p class="subtitle">
+            Одна кнопка — статья в списке для чтения внутри Delta Chat.
+          </p>
+        </div>
+      </header>
+
+      <section class="card">
+        <h2>Подключение</h2>
+        <p class="hint">
+          По умолчанию используется Native Messaging: браузер сам запускает
+          локальный Python-помощник. Если он недоступен, переключитесь на HTTP.
+        </p>
+
+        <div class="grid">
+          <label>
+            Транспорт
+            <select id="transport">
+              <option value="native">Native Messaging</option>
+              <option value="http">HTTP (127.0.0.1)</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="http-fields" class="grid" hidden>
+          <label class="wide">
+            URL помощника
+            <input id="http-url" type="url" placeholder="http://127.0.0.1:8765/rpc" />
+          </label>
+          <label class="wide">
+            Токен
+            <input id="http-token" type="password" autocomplete="off" />
+          </label>
+        </div>
+
+        <p id="host-status" class="status muted">Проверяю помощника…</p>
+
+        <div class="actions">
+          <button id="check-host" class="secondary" type="button">
+            Проверить помощника
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Почта и доставка</h2>
+        <p class="hint">
+          Пароль хранится только в локальном конфиге помощника, не в браузере.
+          Для Gmail нужен пароль приложения (2FA), обычный пароль не подойдёт.
+        </p>
+
+        <div class="grid">
+          <label class="wide">
+            Способ доставки
+            <select id="delivery">
+              <option value="smtp">SMTP — отправить письмо</option>
+              <option value="imap">IMAP APPEND — положить в папку INBOX</option>
+            </select>
+          </label>
+        </div>
+        <p class="hint">
+          <b>IMAP APPEND</b> надёжнее для отправки самому себе: письмо сразу
+          попадает в INBOX, который смотрит Delta Chat. Особенно важно для
+          mail.ru, который складывает письма себе в <code>INBOX/ToMyself</code>.
+        </p>
+
+        <div id="smtp-fields" class="grid">
+          <label>
+            SMTP host
+            <input id="smtp-host" type="text" placeholder="smtp.gmail.com" />
+          </label>
+          <label>
+            Порт
+            <input id="smtp-port" type="number" min="1" max="65535" placeholder="587" />
+          </label>
+          <label>
+            Шифрование
+            <select id="smtp-security">
+              <option value="starttls">STARTTLS (587)</option>
+              <option value="ssl">SSL (465)</option>
+            </select>
+          </label>
+          <label>
+            SMTP логин
+            <input id="smtp-user" type="email" autocomplete="username" placeholder="you@gmail.com" />
+          </label>
+          <label class="wide">
+            SMTP пароль
+            <input id="smtp-pass" type="password" autocomplete="off" />
+          </label>
+        </div>
+
+        <div id="imap-fields" class="grid" hidden>
+          <label>
+            IMAP host
+            <input id="imap-host" type="text" placeholder="imap.mail.ru" />
+          </label>
+          <label>
+            Порт
+            <input id="imap-port" type="number" min="1" max="65535" placeholder="993" />
+          </label>
+          <label>
+            Шифрование
+            <select id="imap-security">
+              <option value="ssl">SSL (993)</option>
+              <option value="starttls">STARTTLS (143)</option>
+            </select>
+          </label>
+          <label>
+            IMAP логин
+            <input id="imap-user" type="email" autocomplete="username" placeholder="you@mail.ru" />
+          </label>
+          <label class="wide">
+            IMAP пароль
+            <input id="imap-pass" type="password" autocomplete="off" />
+          </label>
+          <label class="wide">
+            Папка
+            <input id="imap-folder" type="text" value="INBOX" placeholder="INBOX" />
+          </label>
+        </div>
+
+        <div class="grid">
+          <label class="wide">
+            Отправитель (From)
+            <input id="email-from" type="email" placeholder="you@gmail.com" />
+          </label>
+          <label>
+            Имя отправителя
+            <input id="email-from-name" type="text" placeholder="оставьте пустым" />
+          </label>
+          <label>
+            Получатель (To)
+            <input id="email-to" type="email" placeholder="you@gmail.com" />
+          </label>
+          <label class="wide">
+            Тема письма
+            <input id="email-subject" type="text" value="ReadInDelta" />
+          </label>
+        </div>
+
+        <p class="hint">
+          Если From и To — ваш адрес Delta Chat, при SMTP письмо может попасть
+          в служебную папку провайдера. С <b>IMAP APPEND</b> оно кладётся прямо
+          в INBOX и Delta Chat создаёт чат с именем темы (например,
+          <b>ReadInDelta</b>). Для отдельного чата с непрочитанными можно указать
+          другой From.
+        </p>
+
+        <p id="mail-status" class="status muted"></p>
+
+        <div class="actions">
+          <button id="save-mail" class="primary" type="button">Сохранить</button>
+          <button id="test-mail" class="secondary" type="button">
+            Сохранить и отправить тест
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Превью</h2>
+        <div class="grid">
+          <label>
+            Длина сниппета
+            <input id="snippet-length" type="number" min="80" max="1000" step="10" />
+            <span class="field-note">до 1000, собирается из нескольких абзацев</span>
+          </label>
+          <label>
+            Мин. ширина картинки
+            <input id="min-image-width" type="number" min="100" max="2000" step="10" />
+          </label>
+          <label>
+            Мин. высота картинки
+            <input id="min-image-height" type="number" min="100" max="2000" step="10" />
+          </label>
+          <label class="checkbox-row wide">
+            <input id="strip-tracking" type="checkbox" />
+            Удалять utm-метки из URL
+          </label>
+        </div>
+
+        <p id="preview-status" class="status muted"></p>
+
+        <div class="actions">
+          <button id="save-preview" class="primary" type="button">
+            Сохранить превью
+          </button>
+        </div>
+      </section>
+
+      <section class="card diagnostics">
+        <h2>Диагностика</h2>
+        <dl>
+          <dt>ID расширения</dt>
+          <dd><code id="extension-id"></code></dd>
+          <dt>Конфиг помощника</dt>
+          <dd><code id="config-path">—</code></dd>
+          <dt>Версия помощника</dt>
+          <dd><code id="helper-version">—</code></dd>
+        </dl>
+        <p class="hint">
+          Если Native Messaging не находится, выполните в терминале:
+        </p>
+        <pre>cd ~/readindelta &amp;&amp; ./helper/install.sh</pre>
+        <p class="hint">
+          После установки перезагрузите расширение на странице
+          <code>chrome://extensions</code> (в Яндекс Браузере —
+          <code>browser://extensions</code>).
+        </p>
+      </section>
+    </main>
+
+    <script src="options.js" type="module"></script>
+  </body>
+</html>

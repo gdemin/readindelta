@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <title>Статья без Open Graph — тестовая страница</title>
+    <meta
+      name="description"
+      content="Страница без og:image: расширение должно найти первую нормальную картинку внутри article."
+    />
+  </head>
+  <body>
+    <nav>Главная / Статьи / Тест</nav>
+    <main>
+      <article>
+        <h1>Статья без Open Graph</h1>
+        <p>
+          Здесь нет og:title и og:image. Расширение должно взять заголовок из
+          h1, описание из meta description и первую картинку нормального размера
+          из статьи.
+        </p>
+        <img src="logo.png" alt="логотип" class="logo" width="48" height="48" />
+        <p>
+          Маленький логотип должен быть пропущен, потому что он меньше
+          минимального размера и помечен как logo.
+        </p>
+        <img src="photo.jpg" alt="Иллюстрация к статье" width="600" height="400" />
+        <p>
+          А вот эта картинка подходит: она достаточно большая и находится внутри
+          article.
+        </p>
+      </article>
+    </main>
+    <footer>© Тест</footer>
+  </body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "ReadInDelta",
+  "version": "0.2.3",
+  "description": "Send the current page as a reading-list preview to Delta Chat.",
+  "minimum_chrome_version": "102",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnRRe94n1MJHmvRSuAFsOIh9Vf0qBGMA4h8ipkPgnhJi4Um22K+5kjjhHkkMKNCMpDKNmEi3KY+KgPlBt9waPqyK0Mg/LzPuE54SV3v5kAzVQpqeUopaGiOzpw/Y3QUU2K2pxA8lP+o3oycAgCHH2IRLXSQ1Pw6m/QWutFXuRSdbe+KI76VNbw5sdDJDFWgmKmKok5dQi6oGI1mHmTwalBnXbUoHCzY5KTozFfBTwTGwnR+HuMr6+AL+0DaLMjLcUl01Ma3P4xyNZorxiES4T0D67DJx0ftM1et4BFPhWqIhHsEkxRmbYyz71W5Mw0Z0VZ7WAeicYA2OWEud2WCyMvQIDAQAB",
+  "permissions": [
+    "activeTab",
+    "contextMenus",
+    "scripting",
+    "storage",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "src/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Send page to ReadInDelta",
+    "default_popup": "src/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_ui": {
+    "page": "src/options.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

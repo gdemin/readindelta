@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ленивая картинка — тестовая страница</title>
+  </head>
+  <body>
+    <main>
+      <article>
+        <h1>Ленивая картинка</h1>
+        <p>
+          У этой картинки нет src, только data-src. Расширение должно достать
+          адрес из data-src и скачать его.
+        </p>
+        <img
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="
+          data-src="photo.jpg"
+          alt="Ленивая иллюстрация"
+          width="600"
+          height="400"
+        />
+        <p>
+          После картинки идёт ещё один абзац, чтобы сниппет было из чего выбрать.
+        </p>
+      </article>
+    </main>
+  </body>
+</html>

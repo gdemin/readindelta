@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ReadInDelta extractor harness</title>
+  </head>
+  <body>
+    <script type="module">
+      const page =
+        new URLSearchParams(location.search).get("page") ||
+        "fixtures/article-og.html";
+      const maxSnippet =
+        Number(new URLSearchParams(location.search).get("max")) || 220;
+      const response = await fetch(page);
+      const html = await response.text();
+      const parsed = new DOMParser().parseFromString(html, "text/html");
+      document.head.innerHTML =
+        '<base href="fixtures/" />' + parsed.head.innerHTML;
+      document.body.innerHTML = parsed.body.innerHTML;
+
+      const pre = document.createElement("pre");
+      pre.id = "out";
+      document.body.appendChild(pre);
+
+      const { extractPage } = await import("../../src/extractor.js");
+      pre.textContent = JSON.stringify(extractPage(maxSnippet, true), null, 2);
+      document.title = "DONE";
+    </script>
+  </body>
+</html>

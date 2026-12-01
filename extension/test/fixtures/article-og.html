@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <title>Как устроен Delta Chat — пример статьи</title>
+    <meta property="og:site_name" content="Примерный журнал" />
+    <meta property="og:title" content="Как устроен Delta Chat изнутри" />
+    <meta
+      property="og:description"
+      content="Разбираем, как сообщения ходят по обычной электронной почте, почему chatmail-релеи требуют OpenPGP и что происходит с вложениями."
+    />
+    <meta property="og:image" content="photo.jpg" />
+    <meta property="og:image:width" content="600" />
+    <meta property="og:image:height" content="400" />
+  </head>
+  <body>
+    <header><a href="/">Примерный журнал</a></header>
+    <article>
+      <h1>Как устроен Delta Chat изнутри</h1>
+      <p>
+        Delta Chat использует электронную почту как транспорт, но снаружи это
+        выглядит как обычный мессенджер. Каждое сообщение шифруется, а сервер
+        видит только адреса и размер письма.
+      </p>
+      <p>
+        В этой статье мы разберём, как работает доставка, зачем нужны
+        chatmail-релеи и почему вложения переживают шифрование целиком.
+      </p>
+      <img src="photo.jpg" alt="Схема доставки сообщений" width="600" height="400" />
+      <p>
+        Для чтения позже удобно использовать Saved Messages: письмо от самого
+        себя попадает в чат с собой и остаётся на всех устройствах.
+      </p>
+    </article>
+    <footer>© Примерный журнал</footer>
+  </body>
+</html>

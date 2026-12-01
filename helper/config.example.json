@@ -1,0 +1,27 @@
+{
+  "delivery": "smtp",
+  "smtp": {
+    "host": "smtp.example.com",
+    "port": 465,
+    "security": "ssl",
+    "username": "you@example.com",
+    "password": "app-password"
+  },
+  "imap": {
+    "host": "imap.example.com",
+    "port": 993,
+    "security": "ssl",
+    "username": "you@example.com",
+    "password": "app-password",
+    "folder": "INBOX"
+  },
+  "email": {
+    "from": "you@example.com",
+    "from_name": "",
+    "to": "you@example.com",
+    "subject": "ReadInDelta"
+  },
+  "http": {
+    "token": "generated-automatically"
+  }
+}
