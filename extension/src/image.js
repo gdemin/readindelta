@@ -113,6 +113,53 @@ function guessMime(url) {
   return "image/jpeg";
 }
 
+/**
+ * Re-encode a bitmap for Web Share: mobile share targets should not receive a
+ * 12 MB original. OffscreenCanvas keeps this inside the service worker.
+ */
+async function encodeShareImage(bitmap, options = {}) {
+  if (typeof OffscreenCanvas !== "function") return null;
+
+  const maxSide = Math.max(320, Math.min(4096, Number(options.maxSide) || 1600));
+  const quality = Math.max(0.4, Math.min(0.95, Number(options.quality) || 0.82));
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+
+  try {
+    const canvas = new OffscreenCanvas(width, height);
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+
+    // JPEG has no alpha; paint white so transparent PNGs do not turn black.
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, width, height);
+    context.drawImage(bitmap, 0, 0, width, height);
+
+    const blob = await Promise.race([
+      canvas.convertToBlob({
+        type: "image/jpeg",
+        quality,
+      }),
+      // A stuck encoder must not block the share sheet; fall back to the
+      // original image instead.
+      new Promise((resolve) => setTimeout(() => resolve(null), 4000)),
+    ]);
+    if (!blob || !blob.size) return null;
+
+    return {
+      mime: "image/jpeg",
+      base64: await blobToBase64(blob),
+      width,
+      height,
+      bytes: blob.size,
+      filename: "readindelta.jpg",
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function pickAndPrepareImage(candidates, pageUrl, settings) {
   const list = Array.isArray(candidates) ? candidates : [];
   const minWidth = Math.max(1, Number(settings?.minImageWidth) || 400);
@@ -141,14 +188,30 @@ export async function pickAndPrepareImage(candidates, pageUrl, settings) {
           continue;
         }
 
+        let image = {
+          mime: blob.type || guessMime(url),
+          base64: "",
+          width: bitmap.width,
+          height: bitmap.height,
+          bytes: blob.size,
+        };
+
+        if (settings?.reencode) {
+          const encoded = await encodeShareImage(bitmap, {
+            maxSide: settings.maxSide,
+            quality: settings.jpegQuality,
+          });
+          if (encoded) {
+            image = encoded;
+          } else {
+            image.base64 = await blobToBase64(blob);
+          }
+        } else {
+          image.base64 = await blobToBase64(blob);
+        }
+
         return {
-          image: {
-            mime: blob.type || guessMime(url),
-            base64: await blobToBase64(blob),
-            width: bitmap.width,
-            height: bitmap.height,
-            bytes: blob.size,
-          },
+          image,
           thumb: url,
           originalUrl: url,
           source: candidate.source || "img",

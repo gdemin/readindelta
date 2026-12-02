@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ReadInDelta share harness</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      p {
+        max-width: 640px;
+      }
+      button {
+        margin: 0 8px 8px 0;
+        padding: 10px 16px;
+        font: inherit;
+      }
+      code {
+        background: #eef2ef;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      Откройте эту страницу на телефоне в Titanium Browser, чтобы проверить
+      системный шит. На десктопе <code>navigator.share</code> обычно отсутствует,
+      поэтому лист покажет запасной вариант с копированием текста.
+    </p>
+    <p>
+      <button id="with-image" type="button">Лист с картинкой</button>
+      <button id="no-image" type="button">Лист без картинки</button>
+    </p>
+    <pre id="out"></pre>
+
+    <script type="module">
+      const { buildShareText, showShareSheet } = await import(
+        "../../src/share.js"
+      );
+
+      const response = await fetch("fixtures/photo.jpg");
+      const buffer = await response.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      const chunk = 0x8000;
+      for (let index = 0; index < bytes.length; index += chunk) {
+        binary += String.fromCharCode.apply(
+          null,
+          bytes.subarray(index, Math.min(index + chunk, bytes.length)),
+        );
+      }
+      const base64 = btoa(binary);
+
+      const base = {
+        title: "Тестовая статья про мобильный share",
+        snippet:
+          "Короткий сниппет, который должен попасть в системное окно вместе с заголовком и ссылкой.",
+        url: "https://example.com/mobile-share",
+      };
+
+      const payload = (withImage) => ({
+        ...base,
+        text: buildShareText(base),
+        image: withImage
+          ? {
+              mime: "image/jpeg",
+              base64,
+              filename: "readindelta.jpg",
+              width: 640,
+              height: 426,
+              bytes: bytes.length,
+            }
+          : null,
+        imageError: withImage ? null : "На странице не нашлось подходящей картинки.",
+      });
+
+      document.getElementById("with-image").addEventListener("click", () => {
+        showShareSheet(payload(true));
+      });
+      document.getElementById("no-image").addEventListener("click", () => {
+        showShareSheet(payload(false));
+      });
+
+      const params = new URLSearchParams(location.search);
+      const auto = params.has("auto");
+      let autoError = null;
+      if (auto) {
+        try {
+          showShareSheet(payload(!params.has("noimage")));
+          document.title = document.getElementById("__readindelta_share__")
+            ? "SHEET_OK"
+            : "SHEET_MISSING";
+        } catch (error) {
+          autoError = String(error?.stack || error);
+          document.title = "SHEET_ERR";
+        }
+      }
+
+      document.getElementById("out").textContent =
+        autoError ||
+        JSON.stringify(
+          {
+            share: typeof navigator.share === "function",
+            canShare: typeof navigator.canShare === "function",
+            imageBytes: bytes.length,
+          },
+          null,
+          2,
+        );
+      if (!auto) document.title = "READY";
+    </script>
+  </body>
+</html>

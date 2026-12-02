@@ -105,6 +105,10 @@ label {
   color: var(--muted);
 }
 
+label[hidden] {
+  display: none;
+}
+
 label.wide {
   grid-column: 1 / -1;
 }

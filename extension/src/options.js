@@ -1,4 +1,10 @@
-import { getSettings, setSettings } from "./settings.js";
+import {
+  getSettings,
+  setSettings,
+  getPlatformOs,
+  resolveDelivery,
+  normalizeDelivery,
+} from "./settings.js";
 import { ping, getConfig, setConfig, testEmail } from "./native.js";
 
 const $ = (id) => document.getElementById(id);
@@ -7,6 +13,35 @@ const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 let savedHasPassword = false;
 let savedImapHasPassword = false;
 let mailBusy = false;
+let platformOs = "";
+
+function currentResolvedMode() {
+  return resolveDelivery(
+    {
+      delivery: $("send-mode").value,
+      transport: $("transport").value,
+    },
+    platformOs,
+  );
+}
+
+function updateModeUI() {
+  const mode = currentResolvedMode();
+  const isShare = mode === "share";
+
+  $("helper-settings").hidden = isShare;
+  $("share-hint").hidden = !isShare;
+  $("share-image-field").hidden = !isShare;
+  $("helper-diagnostics").hidden = isShare;
+
+  const label =
+    mode === "share"
+      ? "системный шит"
+      : mode === "http"
+        ? "HTTP-помощник"
+        : "Native Messaging";
+  $("send-mode-note").textContent = `На этом устройстве: ${label}.`;
+}
 
 function setStatus(id, text, kind = "muted") {
   const element = $(id);
@@ -56,14 +91,18 @@ function friendlyHostError(error) {
 
 async function loadSettingsUI() {
   const settings = await getSettings();
+  platformOs = await getPlatformOs();
+  $("send-mode").value = normalizeDelivery(settings.delivery);
   $("transport").value = settings.transport;
   $("http-url").value = settings.httpUrl;
   $("http-token").value = settings.httpToken;
   $("snippet-length").value = settings.snippetLength;
   $("min-image-width").value = settings.minImageWidth;
   $("min-image-height").value = settings.minImageHeight;
+  $("share-image-max-side").value = settings.shareImageMaxSide;
   $("strip-tracking").checked = Boolean(settings.stripTracking);
   updateTransportUI();
+  updateModeUI();
 }
 
 function fillMailForm(config) {
@@ -110,6 +149,12 @@ async function refreshHost() {
   $("extension-id").textContent = chrome.runtime.id;
   $("helper-version").textContent = "—";
   $("config-path").textContent = "—";
+
+  if (currentResolvedMode() === "share") {
+    setStatus("host-status", "Режим Share: помощник не используется.", "muted");
+    return;
+  }
+
   setStatus("host-status", "Проверяю помощника…", "muted");
 
   try {
@@ -279,6 +324,7 @@ async function savePreview() {
   const snippetLength = Number($("snippet-length").value);
   const minImageWidth = Number($("min-image-width").value);
   const minImageHeight = Number($("min-image-height").value);
+  const shareImageMaxSide = Number($("share-image-max-side").value);
 
   if (!Number.isFinite(snippetLength) || snippetLength < 80 || snippetLength > 1000) {
     setStatus("preview-status", "Длина сниппета: от 80 до 1000.", "error");
@@ -292,11 +338,20 @@ async function savePreview() {
     setStatus("preview-status", "Минимальная высота: не меньше 100.", "error");
     return;
   }
+  if (
+    !Number.isFinite(shareImageMaxSide) ||
+    shareImageMaxSide < 320 ||
+    shareImageMaxSide > 4096
+  ) {
+    setStatus("preview-status", "Макс. сторона картинки: от 320 до 4096.", "error");
+    return;
+  }
 
   await setSettings({
     snippetLength: Math.round(snippetLength),
     minImageWidth: Math.round(minImageWidth),
     minImageHeight: Math.round(minImageHeight),
+    shareImageMaxSide: Math.round(shareImageMaxSide),
     stripTracking: $("strip-tracking").checked,
   });
   setStatus("preview-status", "Настройки превью сохранены.", "ok");
@@ -304,8 +359,19 @@ async function savePreview() {
 
 $("transport").addEventListener("change", async () => {
   updateTransportUI();
+  updateModeUI();
   await saveTransport();
   await refreshHost();
+});
+
+$("send-mode").addEventListener("change", async () => {
+  updateModeUI();
+  await setSettings({ delivery: $("send-mode").value });
+  if (currentResolvedMode() === "share") {
+    setStatus("host-status", "Режим Share: помощник не используется.", "muted");
+  } else {
+    await refreshHost();
+  }
 });
 
 $("delivery").addEventListener("change", updateDeliveryUI);

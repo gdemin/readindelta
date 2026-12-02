@@ -1,10 +1,12 @@
 import { extractPage } from "./extractor.js";
-import { getSettings } from "./settings.js";
+import { getPlatformOs, getSettings, resolveDelivery } from "./settings.js";
 import { pickAndPrepareImage } from "./image.js";
 import { sendEmail } from "./native.js";
+import { buildShareText, showShareSheet } from "./share.js";
 
 const RECENT_KEY = "recentSends";
 const DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
+const SHARE_MAX_BYTES = 4 * 1024 * 1024;
 let badgeTimer = null;
 
 function isRestrictedUrl(url) {
@@ -52,6 +54,54 @@ function publicExtract(extraction, url) {
   };
 }
 
+async function getDeliveryMode() {
+  const settings = await getSettings();
+  const os = await getPlatformOs();
+  return { settings, os, mode: resolveDelivery(settings, os) };
+}
+
+/**
+ * On Android the action click must reach action.onClicked, so the manifest
+ * popup is cleared at runtime. The popup stays in place on desktop and is also
+ * a fallback when a mobile build does not implement action.setPopup().
+ */
+async function syncActionMode() {
+  try {
+    const { mode } = await getDeliveryMode();
+    await chrome.action.setPopup({
+      popup: mode === "share" ? "" : "src/popup.html",
+    });
+  } catch {
+    // setPopup is not implemented everywhere; the popup handles share mode.
+  }
+}
+
+async function extractFromTab(tab, settings) {
+  let extraction = null;
+  try {
+    const injected = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: extractPage,
+      args: [settings.snippetLength, settings.stripTracking],
+    });
+    extraction = injected?.[0]?.result || null;
+  } catch {
+    extraction = null;
+  }
+
+  if (!extraction) {
+    extraction = {
+      url: tab.url || "",
+      pageUrl: tab.url || "",
+      title: tab.title || "",
+      snippet: "",
+      siteName: "",
+      candidates: [],
+    };
+  }
+  return extraction;
+}
+
 const CONTEXT_SELECTION = "readindelta-selection";
 const CONTEXT_IMAGE = "readindelta-image";
 
@@ -74,12 +124,12 @@ function setupContextMenus() {
   }
 }
 
-async function showToast(tabId, message, isError = false) {
+async function showToast(tabId, message, isError = false, durationMs = 2600) {
   if (!Number.isInteger(tabId)) return;
   try {
     await chrome.scripting.executeScript({
       target: { tabId },
-      func: (text, error) => {
+      func: (text, error, duration) => {
         const ID = "__readindelta_toast__";
         const old = document.getElementById(ID);
         if (old) old.remove();
@@ -117,9 +167,13 @@ async function showToast(tabId, message, isError = false) {
           box.style.opacity = "0";
           box.style.transform = "translateY(8px)";
           setTimeout(() => host.remove(), 220);
-        }, 2600);
+        }, Math.max(800, Number(duration) || 2600));
       },
-      args: [String(message || "").slice(0, 300), Boolean(isError)],
+      args: [
+        String(message || "").slice(0, 300),
+        Boolean(isError),
+        Number(durationMs) || 2600,
+      ],
     });
   } catch {
     // Restricted page or the tab was closed; the badge still shows the result.
@@ -143,6 +197,10 @@ function contextErrorMessage(error) {
       return error?.message || "Не удалось получить картинку.";
     case "RESTRICTED_PAGE":
       return "На этой странице нельзя отправить.";
+    case "NOT_SHARE":
+      return "Включите режим «Системный шит» в настройках.";
+    case "INJECT":
+      return "На этой странице нельзя показать превью.";
     default:
       return error?.message || String(error);
   }
@@ -222,10 +280,15 @@ async function sendContext(info, tab) {
   }
 }
 
-async function captureAndSend(tabId, options = {}) {
-  const force = Boolean(options.force);
+async function prepareShare(tabId) {
   const tab = await chrome.tabs.get(tabId);
-  const settings = await getSettings();
+  const { settings, mode } = await getDeliveryMode();
+
+  if (mode !== "share") {
+    throw Object.assign(new Error("Системный шит не включён в настройках."), {
+      code: "NOT_SHARE",
+    });
+  }
 
   if (isRestrictedUrl(tab.url)) {
     throw Object.assign(
@@ -234,28 +297,116 @@ async function captureAndSend(tabId, options = {}) {
     );
   }
 
-  let extraction = null;
-  try {
-    const injected = await chrome.scripting.executeScript({
-      target: { tabId },
-      func: extractPage,
-      args: [settings.snippetLength, settings.stripTracking],
+  await showToast(tabId, "Собираю превью…", false, 12000);
+
+  const extraction = await extractFromTab(tab, settings);
+  const pageUrl = extraction.pageUrl || tab.url || "";
+  const url = extraction.url || pageUrl;
+  if (!url) {
+    throw Object.assign(new Error("Не удалось определить URL страницы."), {
+      code: "NO_URL",
     });
-    extraction = injected?.[0]?.result || null;
-  } catch {
-    extraction = null;
   }
 
-  if (!extraction) {
-    extraction = {
-      url: tab.url || "",
-      pageUrl: tab.url || "",
-      title: tab.title || "",
-      snippet: "",
-      siteName: "",
-      candidates: [],
-    };
+  const title = String(extraction.title || tab.title || url).trim();
+  const snippet = String(extraction.snippet || "").trim();
+  const siteName = String(extraction.siteName || "").trim();
+
+  const imageResult = await pickAndPrepareImage(
+    extraction.candidates,
+    pageUrl,
+    {
+      ...settings,
+      reencode: true,
+      maxSide: Number(settings.shareImageMaxSide) || 1600,
+      jpegQuality: 0.82,
+    },
+  );
+
+  let image = imageResult.image;
+  let imageError = imageResult.error || null;
+  if (image && Number(image.bytes) > SHARE_MAX_BYTES) {
+    imageError = `Картинка слишком большая для системного окна (${Math.max(
+      1,
+      Math.round(Number(image.bytes) / 1024),
+    )} КБ).`;
+    image = null;
   }
+
+  const payload = {
+    title,
+    snippet,
+    url,
+    siteName,
+    text: buildShareText({ title, snippet, url }),
+    image: image
+      ? {
+          mime: image.mime,
+          base64: image.base64,
+          filename:
+            image.filename ||
+            (String(image.mime || "").includes("png")
+              ? "readindelta.png"
+              : "readindelta.jpg"),
+          width: image.width,
+          height: image.height,
+          bytes: image.bytes,
+        }
+      : null,
+    imageError,
+  };
+
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      func: showShareSheet,
+      args: [payload],
+    });
+  } catch (error) {
+    throw Object.assign(
+      new Error("Не удалось показать превью на этой странице."),
+      { code: "INJECT", cause: error },
+    );
+  }
+
+  return {
+    ok: true,
+    shared: true,
+    extracted: publicExtract({ ...extraction, title, snippet, siteName }, url),
+    thumb: imageResult.thumb,
+    image: image
+      ? { width: image.width, height: image.height, bytes: image.bytes }
+      : null,
+    imageError,
+  };
+}
+
+async function captureAndSend(tabId, options = {}) {
+  const force = Boolean(options.force);
+  const { settings, mode } = await getDeliveryMode();
+
+  if (mode === "share") {
+    try {
+      return await prepareShare(tabId);
+    } catch (error) {
+      return {
+        ok: false,
+        code: error?.code || "ERROR",
+        error: error?.message || String(error),
+      };
+    }
+  }
+
+  const tab = await chrome.tabs.get(tabId);
+
+  if (isRestrictedUrl(tab.url)) {
+    throw Object.assign(
+      new Error("На этой странице расширение не может работать. Откройте обычную статью."),
+      { code: "RESTRICTED_PAGE" },
+    );
+  }
+
+  const extraction = await extractFromTab(tab, settings);
 
   const pageUrl = extraction.pageUrl || tab.url || "";
   const url = extraction.url || pageUrl;
@@ -360,6 +511,19 @@ async function captureAndSend(tabId, options = {}) {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (sender?.id && sender.id !== chrome.runtime.id) return false;
 
+  if (message?.type === "shareTab" && Number.isInteger(message.tabId)) {
+    prepareShare(message.tabId)
+      .then(sendResponse)
+      .catch((error) =>
+        sendResponse({
+          ok: false,
+          code: error?.code || "ERROR",
+          error: error?.message || String(error),
+        }),
+      );
+    return true;
+  }
+
   if (message?.type === "captureAndSend" && Number.isInteger(message.tabId)) {
     captureAndSend(message.tabId, { force: Boolean(message.force) })
       .then(sendResponse)
@@ -397,9 +561,24 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   }
 });
 
+chrome.action.onClicked.addListener((tab) => {
+  if (!tab || !Number.isInteger(tab.id)) return;
+  prepareShare(tab.id).catch((error) => {
+    setBadge("!", "#b3261e", 5000);
+    showToast(tab.id, contextErrorMessage(error), true).catch(() => {});
+  });
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && (changes.delivery || changes.transport)) {
+    syncActionMode();
+  }
+});
+
 chrome.runtime.onInstalled.addListener((details) => {
   clearBadge();
   setupContextMenus();
+  syncActionMode();
   if (details.reason === "install") {
     try {
       const result = chrome.runtime.openOptionsPage();
@@ -413,4 +592,9 @@ chrome.runtime.onInstalled.addListener((details) => {
 chrome.runtime.onStartup.addListener(() => {
   clearBadge();
   setupContextMenus();
+  syncActionMode();
 });
+
+// Keep action.onClicked reachable on Android even before the first event
+// listeners run after a browser restart.
+syncActionMode();

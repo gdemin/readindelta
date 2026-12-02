@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "ReadInDelta",
-  "version": "0.2.3",
-  "description": "Send the current page as a reading-list preview to Delta Chat.",
+  "version": "0.3.0",
+  "description": "Send the current page as a reading-list preview to Delta Chat, with a system share sheet on Android.",
   "minimum_chrome_version": "102",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnRRe94n1MJHmvRSuAFsOIh9Vf0qBGMA4h8ipkPgnhJi4Um22K+5kjjhHkkMKNCMpDKNmEi3KY+KgPlBt9waPqyK0Mg/LzPuE54SV3v5kAzVQpqeUopaGiOzpw/Y3QUU2K2pxA8lP+o3oycAgCHH2IRLXSQ1Pw6m/QWutFXuRSdbe+KI76VNbw5sdDJDFWgmKmKok5dQi6oGI1mHmTwalBnXbUoHCzY5KTozFfBTwTGwnR+HuMr6+AL+0DaLMjLcUl01Ma3P4xyNZorxiES4T0D67DJx0ftM1et4BFPhWqIhHsEkxRmbYyz71W5Mw0Z0VZ7WAeicYA2OWEud2WCyMvQIDAQAB",
   "permissions": [

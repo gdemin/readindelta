@@ -19,6 +19,32 @@
       </header>
 
       <section class="card">
+        <h2>Способ отправки</h2>
+        <p class="hint">
+          На Android превью уходит в системное окно «Поделиться»: выберите там
+          Delta Chat и чат. На десктопе работает локальный помощник.
+        </p>
+
+        <div class="grid">
+          <label class="wide">
+            Отправка
+            <select id="send-mode">
+              <option value="auto">Автоматически</option>
+              <option value="helper">Через помощника</option>
+              <option value="share">Системный шит Android (Share)</option>
+            </select>
+            <span id="send-mode-note" class="field-note"></span>
+          </label>
+        </div>
+
+        <p id="share-hint" class="hint" hidden>
+          Превью откроется нижним листом на странице. Помощник, SMTP и IMAP на
+          телефоне не используются; картинка сжимается прямо в браузере.
+        </p>
+      </section>
+
+      <div id="helper-settings">
+      <section class="card">
         <h2>Подключение</h2>
         <p class="hint">
           По умолчанию используется Native Messaging: браузер сам запускает
@@ -169,6 +195,7 @@
           </button>
         </div>
       </section>
+      </div>
 
       <section class="card">
         <h2>Превью</h2>
@@ -185,6 +212,11 @@
           <label>
             Мин. высота картинки
             <input id="min-image-height" type="number" min="100" max="2000" step="10" />
+          </label>
+          <label id="share-image-field" class="wide" hidden>
+            Макс. сторона картинки для шита
+            <input id="share-image-max-side" type="number" min="320" max="4096" step="80" />
+            <span class="field-note">для системного шита Android</span>
           </label>
           <label class="checkbox-row wide">
             <input id="strip-tracking" type="checkbox" />
@@ -211,15 +243,17 @@
           <dt>Версия помощника</dt>
           <dd><code id="helper-version">—</code></dd>
         </dl>
-        <p class="hint">
-          Если Native Messaging не находится, выполните в терминале:
-        </p>
-        <pre>cd ~/readindelta &amp;&amp; ./helper/install.sh</pre>
-        <p class="hint">
-          После установки перезагрузите расширение на странице
-          <code>chrome://extensions</code> (в Яндекс Браузере —
-          <code>browser://extensions</code>).
-        </p>
+        <div id="helper-diagnostics">
+          <p class="hint">
+            Если Native Messaging не находится, выполните в терминале:
+          </p>
+          <pre>cd ~/readindelta &amp;&amp; ./helper/install.sh</pre>
+          <p class="hint">
+            После установки перезагрузите расширение на странице
+            <code>chrome://extensions</code> (в Яндекс Браузере —
+            <code>browser://extensions</code>).
+          </p>
+        </div>
       </section>
     </main>
 
